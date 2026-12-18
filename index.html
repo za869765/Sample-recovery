@@ -227,8 +227,15 @@ body.readonly .rs-reimburse-dl{display:none}
 
 /* ── frame/view ── */
 .rs-frame{height:100vh;display:flex;flex-direction:column;overflow:hidden}
-.view-home,.view-upload,.view-cases{display:none;flex:1;flex-direction:column;overflow:hidden}
-.view-home.is-active,.view-upload.is-active,.view-cases.is-active{display:flex}
+.view-home,.view-upload,.view-cases,.view-clinic{display:none;flex:1;flex-direction:column;overflow:hidden}
+.view-home.is-active,.view-upload.is-active,.view-cases.is-active,.view-clinic.is-active{display:flex}
+/* v0.3.86 門診回收 */
+body.readonly .clinic-write{display:none!important}
+.cl-type{display:inline-block;min-width:22px;padding:1px 6px;border-radius:4px;font-size:11.5px;font-weight:700;text-align:center}
+.cl-type.is-fobt{background:#fff3d6;color:#8a5a00}
+.cl-type.is-gastric{background:#e3efff;color:#1a4f8a}
+.cl-src{font-size:11px;color:var(--ink-faint)}
+.rs-tbl tr.cl-sent td{color:var(--ink-mute)}
 /* v0.3.68 連續日期場次並排檢視：左右各一個 iframe 載入同一套系統（?session=X&embed=1），各自獨立操作 */
 .view-split{display:none;flex:1;gap:8px;padding:8px;min-height:0;overflow:hidden}
 .view-split.is-active{display:flex}
@@ -590,7 +597,17 @@ body.readonly .rs-cb{pointer-events:none}
         <p style="margin:6px 0 0;color:var(--ink-mute);font-size:13.5px">從雲端載入既有場次繼續追蹤，或上傳本場 4 份名冊建立新場次。</p>
       </header>
 
-      <div style="display:grid;grid-template-columns:1fr;gap:16px;max-width:560px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1000px">
+        <button class="rs-card" id="btn-open-clinic" style="padding:22px;text-align:left;cursor:pointer">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+            <div style="width:36px;height:36px;border-radius:8px;background:var(--surface-alt);border:1px solid var(--line);display:grid;place-items:center;font-size:18px">🏥</div>
+            <div>
+              <div style="font-size:16px;font-weight:600">門診回收</div>
+              <div style="font-size:12px;color:var(--ink-mute)">門診腸篩／胃篩：回收、送管、簽收單</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--ink-mute)">讀今年＋去年的門診分頁，寫回原表原列</div>
+        </button>
         <button class="rs-card" id="btn-open-new" style="padding:22px;text-align:left;cursor:pointer">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
             <div style="width:36px;height:36px;border-radius:8px;background:var(--surface-alt);color:var(--ink);border:1px solid var(--line);display:grid;place-items:center">
@@ -640,6 +657,37 @@ body.readonly .rs-cb{pointer-events:none}
         <span>後援儲存：Google 試算表 <a href="https://docs.google.com/spreadsheets/d/13U1nU2LlfwpNuxXprSDfo1hhC6ykSyD-u1rNmjikF2M/edit" target="_blank" class="rs-link rs-mono">13U1nU2L…F2M</a></span>
         <span style="margin-left:auto">行動醫院檢體回收追蹤系統</span>
       </footer>
+    </div>
+  </div>
+
+  <!-- ─── v0.3.86 門診回收 ─── -->
+  <div class="view-clinic" id="view-clinic">
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap">
+      <div style="font-size:15px;font-weight:600">🏥 門診回收</div>
+      <span id="cl-sheets" class="cl-src"></span>
+      <div class="rs-topbar-divider"></div>
+      <button class="rs-btn is-primary clinic-write" id="cl-btn-send" data-tip="把所有「已回收、還沒送管」的檢體寫入同一個送管日">一鍵送管</button>
+      <button class="rs-btn is-sm clinic-write" id="cl-btn-print" data-tip="選送管日，列印該日的送驗簽收單（上聯代檢所帶走、下聯本所收執）">🖨 列印簽收單</button>
+      <button class="rs-btn is-sm" id="cl-btn-reload" data-tip="重新從試算表讀取">↻ 重新讀取</button>
+      <div style="flex:1"></div>
+      <input class="rs-input" id="cl-search" placeholder="搜尋姓名／身分證／手機" style="width:220px" autocomplete="off">
+    </div>
+    <div style="padding:12px 20px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span id="cl-chips" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+        <span style="width:12px"></span>
+        <span id="cl-type-chips" style="display:flex;gap:6px"></span>
+        <span style="margin-left:auto;font-size:11.5px;color:var(--ink-mute)">點「回收」切換已回收；已送管的點送管日可取消</span>
+      </div>
+      <div class="rs-tbl-wrap" style="flex:1;min-height:0">
+        <div class="rs-tbl-scroll">
+          <table class="rs-tbl">
+            <colgroup><col style="width:52px"><col style="width:100px"><col style="width:120px"><col style="width:100px"><col style="width:110px"><col style="width:86px"><col style="width:86px"><col style="width:96px"><col style="width:90px"><col></colgroup>
+            <thead><tr><th>類別</th><th>姓名</th><th>身分證</th><th>出生日期</th><th>手機</th><th>發管日</th><th>回收</th><th>送管日</th><th>報告</th><th>來源</th></tr></thead>
+            <tbody id="cl-tbody"><tr><td colspan="10" style="text-align:center;padding:24px;color:var(--ink-faint)">載入中…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -931,7 +979,7 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v0.3.85';
+const APP_VERSION = 'v0.3.86';
 
 /* ═══════════════════════════════════════════════════════════════════
    v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；
@@ -1019,7 +1067,7 @@ const State = {
 
 function showView(v){
   State.view = v;
-  document.querySelectorAll('.view-home,.view-upload,.view-cases,.view-split').forEach(e=>e.classList.remove('is-active'));
+  document.querySelectorAll('.view-home,.view-upload,.view-cases,.view-split,.view-clinic').forEach(e=>e.classList.remove('is-active'));
   document.getElementById('view-'+v).classList.add('is-active');
   // topbar adjustments
   document.getElementById('btn-refresh').classList.toggle('hidden', v!=='home'); // v0.3.77
@@ -2466,6 +2514,7 @@ async function updateField(cisid, kind, updates){
    EVENT WIRING
    ═══════════════════════════════════════════════════════════════════ */
 document.getElementById('btn-open-new').onclick = openUpload;
+document.getElementById('btn-open-clinic').onclick = openClinic;
 document.getElementById('btn-export-chart').onclick = exportChartPNG;
 document.getElementById('btn-export-cases').onclick = exportCasesXlsx;
 document.getElementById('btn-export-overview').onclick = exportOverview;
@@ -2781,6 +2830,237 @@ td.kind.k-b{background:#fff;color:#a14}
 </body></html>`;
 
   const w = window.open('','_blank','width=920,height=1100');
+  if(!w){ toast('瀏覽器封鎖開新視窗，請允許','bad'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+/* ═══ v0.3.86 門診回收 ═══
+ * 資料：GET /api/clinic 讀今年＋去年「YYY門診腸篩／胃篩」每一列；寫入 POST /api/clinic（逐列核對身分證）
+ * 流程比照行醫：點「回收」標 V → 一鍵送管（同一送管日＝一批）→ 依送管日列印簽收單（完整姓名＋出生日期） */
+const Clinic = { cases: [], sheets: [], filter: 'pending', type: 'all', q: '', bound: false };
+function clIsRO(){ return document.body.classList.contains('readonly'); }
+function clMD(iso){ return iso ? (+iso.slice(5,7)) + '/' + (+iso.slice(8,10)) : ''; }
+function clRoc(iso){ return iso ? `${+iso.slice(0,4)-1911}/${iso.slice(5,7)}/${iso.slice(8,10)}` : ''; }
+function clStage(c){ return c.cancel ? 'cancel' : c.sendDate ? 'sent' : c.status==='V' ? 'ready' : 'pending'; }
+function clFind(key){ return Clinic.cases.find(c => c.key===key); }
+
+async function openClinic(){
+  await flushAllPending();
+  showView('clinic');
+  if(!Clinic.bound){
+    Clinic.bound = true;
+    document.getElementById('cl-search').oninput = e => { Clinic.q = e.target.value.trim(); renderClinic(); };
+    document.getElementById('cl-btn-reload').onclick = loadClinic;
+    document.getElementById('cl-btn-send').onclick = clinicBatchSend;
+    document.getElementById('cl-btn-print').onclick = clinicPrintPicker;
+    document.getElementById('cl-tbody').onclick = e => {
+      if(clIsRO()) return;
+      const rec = e.target.closest('[data-cl-rec]'), snd = e.target.closest('[data-cl-send]'), uns = e.target.closest('[data-cl-unsend]');
+      if(rec) clinicToggleRec(rec.dataset.clRec);
+      else if(snd) clinicSendOne(snd.dataset.clSend);
+      else if(uns) clinicUnsend(uns.dataset.clUnsend);
+    };
+  }
+  await loadClinic();
+}
+
+async function loadClinic(){
+  const tb = document.getElementById('cl-tbody');
+  tb.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--ink-faint)"><span class="spin"></span>載入中…</td></tr>';
+  setSync('syncing','讀取中');
+  try{
+    const r = await fetch('/api/clinic'); const j = await r.json();
+    if(!j.ok) throw new Error(j.error || 'load failed');
+    Clinic.cases = j.cases || []; Clinic.sheets = j.sheets || [];
+    document.getElementById('cl-sheets').textContent = Clinic.sheets.length ? '（' + Clinic.sheets.join('、') + '）' : '（找不到門診分頁）';
+    setSync('ok','已同步');
+    renderClinic();
+  }catch(e){
+    setSync('bad','載入失敗');
+    tb.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--bad)">載入失敗：' + escapeHTML(e.message) + '</td></tr>';
+  }
+}
+
+function renderClinic(){
+  const active = Clinic.cases.filter(c => !c.cancel);
+  const byType = Clinic.type==='all' ? active : active.filter(c => c.type===Clinic.type);
+  const n = k => k==='all' ? byType.length : byType.filter(c => clStage(c)===k).length;
+  document.getElementById('cl-chips').innerHTML = [['pending','未回收'],['ready','已回收待送管'],['sent','已送管'],['all','全部']]
+    .map(([k,l]) => `<button class="rs-chip ${Clinic.filter===k?'is-on':''}" data-cl-filter="${k}">${l} <span class="rs-chip-count">${n(k)}</span></button>`).join('');
+  document.getElementById('cl-type-chips').innerHTML = [['all','腸＋胃'],['fobt','腸'],['gastric','胃']]
+    .map(([k,l]) => `<button class="rs-chip ${Clinic.type===k?'is-on':''}" data-cl-type="${k}">${l}</button>`).join('');
+  document.querySelectorAll('[data-cl-filter]').forEach(b => b.onclick = () => { Clinic.filter = b.dataset.clFilter; renderClinic(); });
+  document.querySelectorAll('[data-cl-type]').forEach(b => b.onclick = () => { Clinic.type = b.dataset.clType; renderClinic(); });
+
+  const q = Clinic.q.toUpperCase();
+  const list = byType
+    .filter(c => Clinic.filter==='all' || clStage(c)===Clinic.filter)
+    .filter(c => !q || c.name.includes(Clinic.q) || c.idno.toUpperCase().includes(q) || c.tel1.includes(q) || c.tel2.includes(q))
+    .sort((a,b) => (b.sendDate||'').localeCompare(a.sendDate||'') || (b.dispatch||'').localeCompare(a.dispatch||'') || a.rowNum-b.rowNum);
+  const tb = document.getElementById('cl-tbody');
+  if(!list.length){
+    tb.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--ink-faint)">沒有符合的個案</td></tr>';
+    return;
+  }
+  tb.innerHTML = list.map(c => {
+    const st = clStage(c), sent = st==='sent', rec = c.status==='V';
+    const typeCh = c.type==='fobt' ? '腸' : '胃';
+    const recBtn = `<button class="rs-tg ${sent?'is-sent is-blocked':rec?'is-recov':''}" ${sent?'':`data-cl-rec="${escapeHTML(c.key)}"`}
+      data-tip="${sent?'已送管，不能改回收（要改請先取消送管日）':'點按 = 切換已回收'}"><span class="rs-tg-dot">${sent?'→':rec?'✓':''}</span>${typeCh}</button>`;
+    const sendCell = sent
+      ? `<span class="rs-sendcell is-set" data-cl-unsend="${escapeHTML(c.key)}" data-tip="${clRoc(c.sendDate)}　點按取消送管日">${clMD(c.sendDate)}</span>`
+      : rec ? `<span class="rs-sendcell" data-cl-send="${escapeHTML(c.key)}" data-tip="點按選日期寫入送管日">點填</span>`
+            : `<span class="rs-sendcell is-locked" data-tip="需先標記已回收">—</span>`;
+    return `<tr class="${sent?'cl-sent':''}">
+      <td><span class="cl-type is-${c.type}">${typeCh}</span></td>
+      <td style="font-weight:500">${escapeHTML(c.name)}</td>
+      <td class="rs-mono" style="font-size:12px">${escapeHTML(c.idno)||'—'}</td>
+      <td class="rs-mono" style="font-size:12px">${escapeHTML(c.birth)||'—'}</td>
+      <td class="rs-mono" style="font-size:12px">${escapeHTML(c.tel1||c.tel2)||'—'}</td>
+      <td class="rs-mono" style="font-size:12px" data-tip="${clRoc(c.dispatch)}">${clMD(c.dispatch)||escapeHTML(c.dispatchText)||'—'}</td>
+      <td>${recBtn}</td>
+      <td>${sendCell}</td>
+      <td style="font-size:12px">${escapeHTML(c.report)||'<span style="color:var(--ink-faint)">—</span>'}</td>
+      <td class="cl-src">${escapeHTML(c.sheet)} 第 ${c.rowNum} 列</td>
+    </tr>`;
+  }).join('');
+}
+
+/* 寫回試算表：成功回 true；身分證對不上（有人插列／排序）→ 提示並重新讀取 */
+async function clinicWrite(updates){
+  setSync('syncing', `寫入 ${updates.length} 筆…`);
+  try{
+    const r = await fetch('/api/clinic', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ updates: updates.map(({c, fields}) => ({ sheet:c.sheet, rowNum:c.rowNum, idno:c.idno, fields })) }) });
+    const j = await r.json();
+    if(j.ok){ setSync('ok', `已同步 ${j.updated} 格`); return true; }
+    if(j.error==='mismatch'){
+      setSync('bad','未寫入');
+      await dialog(`<h3>⚠️ 沒有寫入</h3><p>${escapeHTML(j.message)}</p>`, [{label:'重新讀取', primary:true}]);
+      await loadClinic();
+      return false;
+    }
+    throw new Error(j.message || j.error || '寫入失敗');
+  }catch(e){
+    setSync('bad','寫入失敗');
+    toast('寫入失敗：' + e.message, 'bad');
+    return false;
+  }
+}
+
+async function clinicToggleRec(key){
+  const c = clFind(key); if(!c || c.sendDate) return;
+  const old = c.status, next = old==='V' ? '' : 'V';
+  c.status = next; renderClinic();
+  if(!await clinicWrite([{c, fields:{status:next}}])){ c.status = old; renderClinic(); }
+}
+
+async function clinicSendOne(key){
+  const c = clFind(key); if(!c) return;
+  const iso = await pickDateDialog(todayDateStr(), `寫入送管日（${escapeHTML(c.name)}・${c.type==='fobt'?'腸':'胃'}）`);
+  if(!iso) return;
+  c.sendDate = iso; renderClinic();
+  if(!await clinicWrite([{c, fields:{sendDate:iso}}])){ c.sendDate = ''; renderClinic(); }
+}
+
+async function clinicUnsend(key){
+  const c = clFind(key); if(!c) return;
+  const ok = await dialog(`<h3>取消送管日？</h3><p>${escapeHTML(c.name)}（${c.type==='fobt'?'腸':'胃'}）的送管日 ${clRoc(c.sendDate)} 會被清空，回到「已回收待送管」。</p>`,
+    [{label:'取消'}, {label:'清空送管日', primary:true}]);
+  if(ok !== 1) return;
+  const old = c.sendDate;
+  c.sendDate = ''; renderClinic();
+  if(!await clinicWrite([{c, fields:{sendDate:''}}])){ c.sendDate = old; renderClinic(); }
+}
+
+async function clinicBatchSend(){
+  const list = Clinic.cases.filter(c => clStage(c)==='ready');
+  if(!list.length){ toast('沒有可送管的檢體（要先標記已回收）','warn'); return; }
+  const f = list.filter(c => c.type==='fobt').length, g = list.length - f;
+  const iso = await pickDateDialog(todayDateStr(), `一鍵送管 — 共 ${list.length} 件（腸 ${f}／胃 ${g}）`);
+  if(!iso) return;
+  list.forEach(c => c.sendDate = iso); renderClinic();
+  if(!await clinicWrite(list.map(c => ({c, fields:{sendDate:iso}})))){
+    list.forEach(c => c.sendDate = ''); renderClinic(); return;
+  }
+  const act = await dialog(`<h3>✅ 送管完成</h3><p>${list.length} 件已寫入送管日 ${clRoc(iso)}。</p>`,
+    [{label:'稍後'}, {label:'🖨 列印簽收單', primary:true}]);
+  if(act===1) printClinicSendList(iso);
+}
+
+async function clinicPrintPicker(){
+  const iso = await pickDateDialog(todayDateStr(), '列印門診簽收單 — 選擇送管日');
+  if(iso) printClinicSendList(iso);
+}
+
+function printClinicSendList(iso){
+  const sent = Clinic.cases.filter(c => !c.cancel && c.sendDate===iso);
+  if(!sent.length){ toast(`${clRoc(iso)} 沒有門診送管紀錄`,'warn'); return; }
+  // 同一人（身分證）腸＋胃合併成一列
+  const people = new Map();
+  for(const c of sent){
+    const k = (c.idno || c.name).toUpperCase();
+    if(!people.has(k)) people.set(k, {name:c.name, birth:c.birth, f:false, g:false});
+    const p = people.get(k); p[c.type==='fobt'?'f':'g'] = true;
+    if(!p.birth && c.birth) p.birth = c.birth;
+  }
+  const items = [...people.values()].sort((a,b) => a.name.localeCompare(b.name, 'zh-Hant'));
+  const totalF = items.filter(p => p.f).length, totalG = items.filter(p => p.g).length;
+  const both = items.filter(p => p.f && p.g).length;
+  const kindOf = p => p.f && p.g ? '腸+胃' : p.f ? '腸' : '胃';
+  const rows = items.map((p,i) => `<tr><td class="seq">${i+1}</td><td class="nm">${escapeHTML(p.name)}</td><td class="bd">${escapeHTML(p.birth)||''}</td><td class="kind k-${p.f&&p.g?'b':p.f?'f':'g'}">${kindOf(p)}</td></tr>`).join('');
+  const target = clRoc(iso);
+  const summaryLine = `送管日 <b>${target}</b>　腸共 <b>${totalF}</b> 支　胃共 <b>${totalG}</b> 支`;
+  const returnLine = `腸管退回數量：<span class="ret-line"></span>　　胃管退回數量：<span class="ret-line"></span>`;
+  const html = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>門診送驗清單 ${target}</title>
+<style>
+@page{size:A4 portrait;margin:1cm}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:11pt;color:#000;margin:0;line-height:1.4}
+.head{text-align:center;margin-bottom:10px}
+.head h1{font-size:17pt;margin:0 0 4px;font-weight:700;letter-spacing:.15em}
+.head h2{font-size:13pt;margin:0 0 4px;font-weight:500}
+.head .sub{font-size:10.5pt;color:#333}
+.meta{display:flex;gap:14px;font-size:10pt;color:#333;padding:5px 8px;border-top:1.2px solid #000;border-bottom:1.2px solid #000;margin-bottom:8px}
+.meta b{color:#000;font-family:Consolas,monospace}
+.cols{column-count:2;column-gap:12px;column-rule:1px dashed #ccc}
+table{width:100%;border-collapse:collapse;font-size:10.5pt}
+tr{break-inside:avoid;page-break-inside:avoid}
+td{border:1px solid #888;padding:2px 6px;vertical-align:middle}
+td.seq{width:28px;text-align:center;font-family:Consolas,monospace;color:#666;font-size:9pt}
+td.nm{font-weight:700;font-size:11pt}
+td.bd{width:92px;text-align:center;font-family:Consolas,monospace}
+td.kind{width:52px;text-align:center;font-weight:700}
+td.kind.k-f{background:#fff8e6} td.kind.k-g{background:#eef5ff} td.kind.k-b{color:#a14}
+.summary{margin-top:14px;font-size:12pt;padding:8px 10px;background:#f5f5f0;border:1px solid #888;border-radius:3px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.summary b{font-family:Consolas,monospace;font-size:13pt}
+.sig{display:inline-flex;align-items:flex-end;gap:8px;font-size:11.5pt}
+.sig-line{display:inline-block;border-bottom:1.4px solid #000;min-width:160px;height:26px}
+.returns{margin-top:10px;font-size:11pt;padding:6px 10px;border:1px dashed #888;border-radius:3px;display:flex;justify-content:center;gap:24px}
+.ret-line{display:inline-block;border-bottom:1.2px solid #000;min-width:60px;height:22px;vertical-align:bottom}
+.tear{margin:18px 0;text-align:center;font-family:Consolas,monospace;font-size:10pt;color:#666;border-top:2px dashed #888;padding-top:6px;letter-spacing:.3em}
+.ft{font-size:7.5pt;color:#666;margin-top:12px;display:flex;justify-content:space-between;padding-top:5px;border-top:1px dotted #aaa}
+.bar{padding:6px;background:#f4f2ec;border:1px solid #999;text-align:center;margin-bottom:10px;font-size:10pt;display:none}
+@media screen{.bar{display:block}body{padding:20px;max-width:920px;margin:0 auto;background:#f4f2ec}.cols{background:#fff;padding:14px;border:1px solid #ccc}}
+@media print{.bar{display:none}}
+</style></head><body>
+<div class="bar"><button onclick="window.print()" style="padding:6px 14px;font-size:13px">🖨 列印</button>
+<span style="margin-left:12px;color:#666">上聯交代檢所 · 沿虛線剪下 · 下聯本所收執</span></div>
+<div class="pane">
+  <div class="head"><h1>臺南市佳里區衛生所</h1><h2>檢體送驗清單</h2><div class="sub">門診 · 送管日 ${target}</div></div>
+  <div class="meta"><span>共 <b>${totalF+totalG}</b> 支 / <b>${items.length}</b> 人</span><span>腸 <b>${totalF}</b> 支</span><span>胃 <b>${totalG}</b> 支</span>${both?`<span>同人腸+胃 <b>${both}</b> 人</span>`:''}<span style="margin-left:auto;font-size:9pt;color:#666">[上聯] 代檢所帶走</span></div>
+  <div class="cols"><table><tbody>${rows}</tbody></table></div>
+  <div class="summary"><div>${summaryLine}</div><div class="sig">收檢人簽收：<span class="sig-line"></span></div></div>
+  <div class="returns">${returnLine}</div>
+</div>
+<div class="tear">✂  - - - - - - - - - - 沿虛線剪下 - - - - - - - - - -</div>
+<div class="pane">
+  <div class="head"><h1>臺南市佳里區衛生所</h1><h2>檢體送驗 — 收執聯</h2><div class="sub">門診 · 送管日 ${target}</div></div>
+  <div class="summary"><div>${summaryLine}</div><div class="sig">收檢人簽收：<span class="sig-line"></span></div></div>
+  <div class="returns">${returnLine}</div>
+  <div class="ft"><span>● 本聯由衛生所留存作為送驗憑證</span><span>檢體回收系統 · ${APP_VERSION}</span></div>
+</div></body></html>`;
+  const w = window.open('', '_blank', 'width=920,height=1100');
   if(!w){ toast('瀏覽器封鎖開新視窗，請允許','bad'); return; }
   w.document.open(); w.document.write(html); w.document.close();
 }

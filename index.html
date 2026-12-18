@@ -231,6 +231,7 @@ body.readonly .rs-reimburse-dl{display:none}
 .view-home.is-active,.view-upload.is-active,.view-cases.is-active,.view-clinic.is-active{display:flex}
 /* v0.3.86 門診回收 */
 body.readonly .clinic-write{display:none!important}
+body.clinic-mode #btn-home,body.clinic-mode #btn-share,body.clinic-mode #btn-refresh,body.clinic-mode #topbar-session-block{display:none!important}
 .cl-type{display:inline-block;min-width:22px;padding:1px 6px;border-radius:4px;font-size:11.5px;font-weight:700;text-align:center}
 .cl-type.is-fobt{background:#fff3d6;color:#8a5a00}
 .cl-type.is-gastric{background:#e3efff;color:#1a4f8a}
@@ -597,17 +598,7 @@ body.readonly .rs-cb{pointer-events:none}
         <p style="margin:6px 0 0;color:var(--ink-mute);font-size:13.5px">從雲端載入既有場次繼續追蹤，或上傳本場 4 份名冊建立新場次。</p>
       </header>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1000px">
-        <button class="rs-card" id="btn-open-clinic" style="padding:22px;text-align:left;cursor:pointer">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-            <div style="width:36px;height:36px;border-radius:8px;background:var(--surface-alt);border:1px solid var(--line);display:grid;place-items:center;font-size:18px">🏥</div>
-            <div>
-              <div style="font-size:16px;font-weight:600">門診回收</div>
-              <div style="font-size:12px;color:var(--ink-mute)">門診腸篩／胃篩：回收、送管、簽收單</div>
-            </div>
-          </div>
-          <div style="font-size:12px;color:var(--ink-mute)">讀今年＋去年的門診分頁，寫回原表原列</div>
-        </button>
+      <div style="display:grid;grid-template-columns:1fr;gap:16px;max-width:560px">
         <button class="rs-card" id="btn-open-new" style="padding:22px;text-align:left;cursor:pointer">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
             <div style="width:36px;height:36px;border-radius:8px;background:var(--surface-alt);color:var(--ink);border:1px solid var(--line);display:grid;place-items:center">
@@ -979,7 +970,7 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v0.3.86';
+const APP_VERSION = 'v0.3.87';
 
 /* ═══════════════════════════════════════════════════════════════════
    v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；
@@ -2514,7 +2505,6 @@ async function updateField(cisid, kind, updates){
    EVENT WIRING
    ═══════════════════════════════════════════════════════════════════ */
 document.getElementById('btn-open-new').onclick = openUpload;
-document.getElementById('btn-open-clinic').onclick = openClinic;
 document.getElementById('btn-export-chart').onclick = exportChartPNG;
 document.getElementById('btn-export-cases').onclick = exportCasesXlsx;
 document.getElementById('btn-export-overview').onclick = exportOverview;
@@ -2934,7 +2924,7 @@ async function clinicWrite(updates){
       body: JSON.stringify({ updates: updates.map(({c, fields}) => ({ sheet:c.sheet, rowNum:c.rowNum, idno:c.idno, fields })) }) });
     const j = await r.json();
     if(j.ok){ setSync('ok', `已同步 ${j.updated} 格`); return true; }
-    if(j.error==='mismatch'){
+    if(r.status===409 && j.message){
       setSync('bad','未寫入');
       await dialog(`<h3>⚠️ 沒有寫入</h3><p>${escapeHTML(j.message)}</p>`, [{label:'重新讀取', primary:true}]);
       await loadClinic();
@@ -5456,6 +5446,15 @@ document.getElementById('app-version').textContent = APP_VERSION;
   // v0.3.68 embed=1：並排子畫面（隱藏品牌/首頁/切場）；?session= 不帶 view 直接進可編輯場次；?split=A,B 直接並排
   if(params.get('embed') === '1') document.body.classList.add('embed');
   if(params.get('pane') === 'left' || params.get('pane') === 'right') document.body.classList.add('pane-' + params.get('pane'));
+  // v0.3.87 門診回收是獨立入口（腸胃工作台「送管頁面」內嵌 ?mode=clinic），不經過行醫首頁
+  if(params.get('mode') === 'clinic'){
+    document.body.classList.add('clinic-mode');
+    if(isView) document.body.classList.add('readonly');
+    document.title = '門診檢體回收';
+    const bt = document.querySelector('.rs-brand-title'); if(bt) bt.firstChild.textContent = '門診檢體回收';
+    openClinic();
+    return;
+  }
   if(!isView){
     const split = (params.get('split')||'').split(',').filter(Boolean);
     const ensureSessions = async ()=>{ try{ const r=await fetch('/api/sessions'); const j=await r.json(); if(j.ok) State.allSessions=j.sessions||[]; }catch{} };

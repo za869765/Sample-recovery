@@ -5,6 +5,7 @@
 //   - status：腸篩寫「檢體狀態」，胃篩寫「檢體狀態1」＋「檢體狀態2」（與腸胃 GAS 送管頁相同）
 //   - sendDate：以 USER_ENTERED 寫 YYYY/MM/DD，試算表存成日期（與 GAS 寫 Date 物件一致）
 //   - 只碰上述欄位，不動 M 欄以後的月份／進貨／費用欄
+//   - v0.3.87：要寫的送管日格已經有「不同」日期（別人剛填過）→ 整批不寫（409），與 GAS 送管頁相同
 
 import { getSheetId, getAccessToken, sheetsAPI, listTabs, json } from './_sheets.js';
 
@@ -128,16 +129,16 @@ export async function onRequestPost({ request, env }){
     const token = await getAccessToken(env);
     const sheets = [...new Set(updates.map(u => u.sheet))];
     const q = sheets.map(t => 'ranges=' + encodeURIComponent(`${A1(t)}!A1:Z`)).join('&');
-    const got = await sheetsAPI(`/${sheetId}/values:batchGet?${q}`, 'GET', null, token);
+    const got = await sheetsAPI(`/${sheetId}/values:batchGet?${q}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`, 'GET', null, token);
     const info = new Map();
     sheets.forEach((s, i) => {
       const rows = (got.valueRanges[i] || {}).values || [];
-      info.set(s, { rows, idx: headerIndex(rows[0]), gastric: s.includes('胃') });
+      info.set(s, { rows, idx: headerIndex(rows[0]), gastric: s.includes('胃'), baseYear: +s.slice(0, 3) + 1911 });
     });
 
-    const data = [], bad = [];
+    const data = [], bad = [], taken = [];
     for (const u of updates){
-      const { rows, idx, gastric } = info.get(u.sheet);
+      const { rows, idx, gastric, baseYear } = info.get(u.sheet);
       if (idx.idno < 0 || idx.send < 0) return json({ok:false, error:`「${u.sheet}」找不到身分證字號或送管日欄`}, 400);
       const row = rows[u.rowNum - 1] || [];
       const cur = String(row[idx.idno] == null ? '' : row[idx.idno]).trim().toUpperCase();
@@ -149,11 +150,19 @@ export async function onRequestPost({ request, env }){
         if (cols.some(c => c < 0)) return json({ok:false, error:`「${u.sheet}」找不到檢體狀態欄`}, 400);
         cols.forEach(c => put(c, f.status));
       }
-      if ('sendDate' in f) put(idx.send, f.sendDate ? f.sendDate.replace(/-/g, '/') : '');
+      if ('sendDate' in f){
+        const curSend = toIso(row[idx.send], row[idx.send], baseYear, '') || String(row[idx.send] == null ? '' : row[idx.send]).trim();
+        if (f.sendDate && curSend && curSend !== f.sendDate){ taken.push(`${u.sheet} 第 ${u.rowNum} 列（表上已是 ${curSend}）`); continue; }
+        put(idx.send, f.sendDate ? f.sendDate.replace(/-/g, '/') : '');
+      }
     }
     if (bad.length){
       return json({ok:false, error:'mismatch', message:
         `這次整批都沒有寫入：${bad.length} 列的身分證和畫面上不一致（${bad.slice(0, 5).join('、')}${bad.length > 5 ? '…' : ''}）。可能有人剛插列或排序，請重新整理後再操作。`}, 409);
+    }
+    if (taken.length){
+      return json({ok:false, error:'taken', message:
+        `這次整批都沒有寫入：${taken.length} 列已經有不同的送管日（${taken.slice(0, 5).join('、')}${taken.length > 5 ? '…' : ''}）。可能同事剛處理過，請重新讀取後再確認。`}, 409);
     }
     if (data.length){
       await sheetsAPI(`/${sheetId}/values:batchUpdate`, 'POST', {valueInputOption:'USER_ENTERED', data}, token);

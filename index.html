@@ -236,6 +236,7 @@ body.clinic-mode #btn-home,body.clinic-mode #btn-share,body.clinic-mode #btn-ref
 .cl-type.is-fobt{background:#fff3d6;color:#8a5a00}
 .cl-type.is-gastric{background:#e3efff;color:#1a4f8a}
 .cl-src{font-size:11px;color:var(--ink-faint)}
+.rs-tbl td.cl-src{font-size:12px;color:var(--ink)} /* v6.6.1 來源欄改深色 */
 .rs-tbl tr.cl-sent td{color:var(--ink-mute)}
 /* v0.3.68 連續日期場次並排檢視：左右各一個 iframe 載入同一套系統（?session=X&embed=1），各自獨立操作 */
 .view-split{display:none;flex:1;gap:8px;padding:8px;min-height:0;overflow:hidden}
@@ -970,7 +971,7 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v6.6.0'; // v6.6.0 起與腸胃篩 GAS 共用版本號（兩邊一起升版）
+const APP_VERSION = 'v6.6.1'; // v6.6.0 起與腸胃篩 GAS 共用版本號（兩邊一起升版）
 
 /* ═══════════════════════════════════════════════════════════════════
    v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；

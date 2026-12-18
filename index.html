@@ -970,7 +970,7 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v0.3.89';
+const APP_VERSION = 'v0.3.90';
 
 /* ═══════════════════════════════════════════════════════════════════
    v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；
@@ -2827,7 +2827,7 @@ td.kind.k-b{background:#fff;color:#a14}
 /* ═══ v0.3.86 門診回收 ═══
  * 資料：GET /api/clinic 讀今年＋去年「YYY門診腸篩／胃篩」每一列；寫入 POST /api/clinic（逐列核對身分證）
  * 流程比照行醫：點「回收」標 V → 一鍵送管（同一送管日＝一批）→ 依送管日列印簽收單（完整姓名＋出生日期） */
-const Clinic = { cases: [], sheets: [], filter: 'pending', type: 'all', q: '', bound: false };
+const Clinic = { cases: [], sheets: [], filter: 'pending', type: 'all', q: '', bound: false, hostVer: '' }; // hostVer：腸胃篩系統版本（v0.3.90，網址 hv=）
 function clIsRO(){ return document.body.classList.contains('readonly'); }
 function clMD(iso){ return iso ? (+iso.slice(5,7)) + '/' + (+iso.slice(8,10)) : ''; }
 function clRoc(iso){ return iso ? `${+iso.slice(0,4)-1911}/${iso.slice(5,7)}/${iso.slice(8,10)}` : ''; }
@@ -3045,7 +3045,7 @@ td.kind.k-f{background:#fff8e6} td.kind.k-g{background:#eef5ff} td.kind.k-b{colo
 <div class="pane">
   <div class="head"><h1>臺南市佳里區衛生所</h1><h2>檢體送驗 — 收執聯</h2><div class="sub">門診 · 送管日 ${target}</div></div>
   <div class="summary"><div>${summaryLine}</div><div class="sig">收檢人簽收：<span class="sig-line"></span></div></div>
-  <div class="ft"><span>● 本聯由衛生所留存作為送驗憑證</span><span>檢體回收系統 · ${APP_VERSION}</span></div>
+  <div class="ft"><span>● 本聯由衛生所留存作為送驗憑證</span><span>${Clinic.hostVer ? '腸胃篩追蹤系統 · ' + Clinic.hostVer : '檢體回收系統 · ' + APP_VERSION}</span></div>
 </div></body></html>`;
   const w = window.open('', '_blank', 'width=920,height=1100');
   if(!w){ toast('瀏覽器封鎖開新視窗，請允許','bad'); return; }
@@ -5449,6 +5449,10 @@ document.getElementById('app-version').textContent = APP_VERSION;
     if(isView) document.body.classList.add('readonly');
     document.title = '門診檢體回收';
     const bt = document.querySelector('.rs-brand-title'); if(bt) bt.firstChild.textContent = '門診檢體回收';
+    // v0.3.90 門診跟著腸胃篩系統走：版本顯示工作台帶來的 hv=（回收系統版本放在滑鼠提示）
+    Clinic.hostVer = (params.get('hv') || '').replace(/[^\w.\-]/g, '');
+    const av = document.getElementById('app-version');
+    if(av && Clinic.hostVer){ av.textContent = Clinic.hostVer; av.title = '回收系統 ' + APP_VERSION; }
     openClinic();
     return;
   }

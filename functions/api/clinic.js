@@ -8,6 +8,21 @@
 //   - v0.3.87：要寫的送管日格已經有「不同」日期（別人剛填過）→ 整批不寫（409），與 GAS 送管頁相同
 
 import { getSheetId, getAccessToken, sheetsAPI, listTabs, json } from './_sheets.js';
+import { TX_TAB, EXTRA_NOTE } from './clinic-extra.js';
+
+// v6.6.4 每個個案按過幾次「＋1 管」（讀不到庫存交易分頁就當 0，不影響主畫面）
+async function readExtras(sheetId, token){
+  try{
+    const got = await sheetsAPI(`/${sheetId}/values/${encodeURIComponent(`'${TX_TAB}'!A2:J`)}`, 'GET', null, token);
+    const out = {};
+    for (const r of (got.values || [])){
+      if (String(r[9] || '').trim() !== EXTRA_NOTE) continue;
+      const k = String(r[6] || '').trim() + '#' + (+r[7]);
+      out[k] = (out[k] || 0) + 1;
+    }
+    return out;
+  }catch(e){ return {}; }
+}
 
 const TAB_RE = /^(\d{3})門診(腸|胃)篩$/;
 const A1 = t => `'${t}'`; // 分頁名以數字開頭，A1 範圍必須加單引號
@@ -76,9 +91,10 @@ export async function onRequestGet({ env }){
     const tabs = await clinicTabs(sheetId, token);
     if (!tabs.length) return json({ok:true, rocYear: rocYearNow(), sheets:[], cases:[]});
     const q = tabs.map(t => 'ranges=' + encodeURIComponent(`${A1(t)}!A1:Z`)).join('&');
-    const [fmt, raw] = await Promise.all([
+    const [fmt, raw, extras] = await Promise.all([
       sheetsAPI(`/${sheetId}/values:batchGet?${q}`, 'GET', null, token),
       sheetsAPI(`/${sheetId}/values:batchGet?${q}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`, 'GET', null, token),
+      readExtras(sheetId, token),
     ]);
     const cases = [];
     tabs.forEach((sheet, ti) => {
@@ -103,6 +119,7 @@ export async function onRequestGet({ env }){
           name, idno, tel1: g(fr, idx.tel1), tel2: g(fr, idx.tel2), birth: g(fr, idx.birth),
           dispatch, dispatchText: g(fr, idx.dispatch), sendDate, sendText: g(fr, idx.send),
           status, report: g(fr, idx.report), cancel: !!g(fr, idx.cancel), number: g(fr, idx.number),
+          extra: extras[sheet + '#' + (r + 1)] || 0,
         });
       }
     });

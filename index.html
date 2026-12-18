@@ -237,6 +237,10 @@ body.clinic-mode #btn-home,body.clinic-mode #btn-share,body.clinic-mode #btn-ref
 .cl-type.is-gastric{background:#e3efff;color:#1a4f8a}
 .cl-src{font-size:11px;color:var(--ink-faint)}
 .rs-tbl td.cl-src{font-size:12px;color:var(--ink)} /* v6.6.1 來源欄改深色 */
+/* v6.6.4 ＋1 管 */
+.cl-xbtn{font:inherit;font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid #e0b4b4;background:#fdf3f3;color:#a33;cursor:pointer;white-space:nowrap}
+.cl-xbtn:hover{background:#f9e1e1}
+.cl-xn{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:8px;background:#a33;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
 /* v6.6.2 門診四個狀態篩選鈕各自底色，選中實心 */
 .rs-chip[data-cl-filter="pending"]{background:#fff4e0;border-color:#f0c27a;color:#8a5a00}
 .rs-chip[data-cl-filter="pending"].is-on{background:#e08a00;border-color:#e08a00;color:#fff;font-weight:600}
@@ -684,9 +688,9 @@ body.readonly .rs-cb{pointer-events:none}
       <div class="rs-tbl-wrap" style="flex:1;min-height:0">
         <div class="rs-tbl-scroll">
           <table class="rs-tbl">
-            <colgroup><col style="width:52px"><col style="width:100px"><col style="width:120px"><col style="width:100px"><col style="width:110px"><col style="width:86px"><col style="width:86px"><col style="width:96px"><col style="width:90px"><col></colgroup>
-            <thead><tr><th>類別</th><th>姓名</th><th>身分證</th><th>出生日期</th><th>手機</th><th>發管日</th><th>回收</th><th>送管日</th><th>報告</th><th>來源</th></tr></thead>
-            <tbody id="cl-tbody"><tr><td colspan="10" style="text-align:center;padding:24px;color:var(--ink-faint)">載入中…</td></tr></tbody>
+            <colgroup><col style="width:52px"><col style="width:100px"><col style="width:120px"><col style="width:100px"><col style="width:110px"><col style="width:86px"><col style="width:86px"><col style="width:96px"><col style="width:90px"><col style="width:110px"><col></colgroup>
+            <thead><tr><th>類別</th><th>姓名</th><th>身分證</th><th>出生日期</th><th>手機</th><th>發管日</th><th>回收</th><th>送管日</th><th>報告</th><th data-tip="個案額外多用的管子（送管前後都可）；116 年起可選用 115 結轉">額外</th><th>來源</th></tr></thead>
+            <tbody id="cl-tbody"><tr><td colspan="11" style="text-align:center;padding:24px;color:var(--ink-faint)">載入中…</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -981,7 +985,7 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v6.6.3'; // v6.6.0 起與腸胃篩 GAS 共用版本號（兩邊一起升版）
+const APP_VERSION = 'v6.6.4'; // v6.6.0 起與腸胃篩 GAS 共用版本號（兩邊一起升版）
 
 /* ═══════════════════════════════════════════════════════════════════
    v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；
@@ -2860,6 +2864,8 @@ async function openClinic(){
       if(rec) clinicToggleRec(rec.dataset.clRec);
       else if(snd) clinicSendOne(snd.dataset.clSend);
       else if(uns) clinicUnsend(uns.dataset.clUnsend);
+      else if(e.target.closest('[data-cl-extra]')) clinicExtra(e.target.closest('[data-cl-extra]').dataset.clExtra);
+      else if(e.target.closest('[data-cl-xundo]')) clinicExtraUndo(e.target.closest('[data-cl-xundo]').dataset.clXundo);
     };
   }
   await loadClinic();
@@ -2867,7 +2873,7 @@ async function openClinic(){
 
 async function loadClinic(){
   const tb = document.getElementById('cl-tbody');
-  tb.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--ink-faint)"><span class="spin"></span>載入中…</td></tr>';
+  tb.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--ink-faint)"><span class="spin"></span>載入中…</td></tr>';
   setSync('syncing','讀取中');
   try{
     const r = await fetch('/api/clinic'); const j = await r.json();
@@ -2878,7 +2884,7 @@ async function loadClinic(){
     renderClinic();
   }catch(e){
     setSync('bad','載入失敗');
-    tb.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--bad)">載入失敗：' + escapeHTML(e.message) + '</td></tr>';
+    tb.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--bad)">載入失敗：' + escapeHTML(e.message) + '</td></tr>';
   }
 }
 
@@ -2900,7 +2906,7 @@ function renderClinic(){
     .sort((a,b) => (b.sendDate||'').localeCompare(a.sendDate||'') || (b.dispatch||'').localeCompare(a.dispatch||'') || a.rowNum-b.rowNum);
   const tb = document.getElementById('cl-tbody');
   if(!list.length){
-    tb.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--ink-faint)">沒有符合的個案</td></tr>';
+    tb.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--ink-faint)">沒有符合的個案</td></tr>';
     return;
   }
   tb.innerHTML = list.map(c => {
@@ -2922,6 +2928,7 @@ function renderClinic(){
       <td>${recBtn}</td>
       <td>${sendCell}</td>
       <td style="font-size:12px">${escapeHTML(c.report)||'<span style="color:var(--ink-faint)">—</span>'}</td>
+      <td style="white-space:nowrap"><button class="cl-xbtn clinic-write" data-cl-extra="${escapeHTML(c.key)}" data-tip="這個個案額外多用 1 支管子">＋1 管</button>${c.extra?`<span class="cl-xn" data-cl-xundo="${escapeHTML(c.key)}" data-tip="已額外用 ${c.extra} 支；點按可復原最後一筆">×${c.extra}</span>`:''}</td>
       <td class="cl-src">${escapeHTML(c.sheet)} 第 ${c.rowNum} 列</td>
     </tr>`;
   }).join('');
@@ -2962,6 +2969,46 @@ async function clinicSendOne(key){
   if(!iso) return;
   c.sendDate = iso; renderClinic();
   if(!await clinicWrite([{c, fields:{sendDate:iso}}])){ c.sendDate = ''; renderClinic(); }
+}
+
+/* v6.6.4 ＋1 管：個案額外多用一支管子 → 記到腸胃 GAS「庫存交易」（毀損／結轉扣除） */
+async function clinicExtra(key){
+  const c = clFind(key); if(!c) return;
+  const who = `${escapeHTML(c.name)}（${c.type==='fobt'?'腸':'胃'}）`;
+  let source = '116';
+  if(todayDateStr() >= '2027-01-01'){
+    const i = await dialog(`<h3>＋1 管：這支用哪批？</h3><p>${who} 額外多用 1 支管子。</p>
+      <p style="font-size:13px;color:var(--ink-faint)">116 管＝算進 116 耗損（年末廠商依耗損率結算）；115 結轉＝用 115 年買斷剩下的管子沖抵，不算 116 帳。</p>`,
+      [{label:'取消'}, {label:'115 結轉（不算 116）'}, {label:'116 管（算耗損）', primary:true}]);
+    if(i < 1) return;
+    source = i === 1 ? '115' : '116';
+  }else{
+    const i = await dialog(`<h3>＋1 管？</h3><p>${who} 額外多用 1 支管子，庫存會記一筆毀損。</p>`, [{label:'取消'}, {label:'記一筆', primary:true}]);
+    if(i !== 1) return;
+  }
+  setSync('syncing', '記錄額外消耗…');
+  try{
+    const r = await fetch('/api/clinic-extra', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ sheet:c.sheet, rowNum:c.rowNum, idno:c.idno, name:c.name, source }) });
+    const j = await r.json();
+    if(j.ok){ c.extra = (c.extra||0) + 1; renderClinic(); setSync('ok', '已記錄');
+      toast(`${c.name} ＋1 管（${j.txType==='結轉扣除'?'用 115 結轉':'毀損'}）`); return; }
+    if(r.status===409 && j.message){ setSync('bad','未記錄'); await dialog(`<h3>⚠️ 沒有記錄</h3><p>${escapeHTML(j.message)}</p>`, [{label:'重新讀取', primary:true}]); await loadClinic(); return; }
+    throw new Error(j.message || j.error || '記錄失敗');
+  }catch(e){ setSync('bad','記錄失敗'); toast('記錄失敗：' + e.message, 'bad'); }
+}
+
+async function clinicExtraUndo(key){
+  const c = clFind(key); if(!c || !c.extra || clIsRO()) return;
+  const i = await dialog(`<h3>復原＋1 管？</h3><p>刪掉 ${escapeHTML(c.name)} 最後一筆額外消耗（目前 ×${c.extra}）。</p>`, [{label:'取消'}, {label:'刪掉最後一筆', primary:true}]);
+  if(i !== 1) return;
+  try{
+    const r = await fetch('/api/clinic-extra', { method:'DELETE', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ sheet:c.sheet, rowNum:c.rowNum }) });
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.message || j.error || '復原失敗');
+    c.extra = Math.max(0, c.extra - 1); renderClinic(); toast('已復原一筆');
+  }catch(e){ toast('復原失敗：' + e.message, 'bad'); }
 }
 
 async function clinicUnsend(key){

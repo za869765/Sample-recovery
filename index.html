@@ -970,7 +970,7 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v0.3.87';
+const APP_VERSION = 'v0.3.88';
 
 /* ═══════════════════════════════════════════════════════════════════
    v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；
@@ -2990,15 +2990,16 @@ function printClinicSendList(iso){
   const people = new Map();
   for(const c of sent){
     const k = (c.idno || c.name).toUpperCase();
-    if(!people.has(k)) people.set(k, {name:c.name, birth:c.birth, f:false, g:false});
+    if(!people.has(k)) people.set(k, {name:c.name, days:new Set(), f:false, g:false});
     const p = people.get(k); p[c.type==='fobt'?'f':'g'] = true;
-    if(!p.birth && c.birth) p.birth = c.birth;
+    if(c.dispatch) p.days.add(clRoc(c.dispatch)); // v0.3.88 簽收單印發管日（取代出生日期），腸胃不同天就兩個都列
   }
   const items = [...people.values()].sort((a,b) => a.name.localeCompare(b.name, 'zh-Hant'));
   const totalF = items.filter(p => p.f).length, totalG = items.filter(p => p.g).length;
   const both = items.filter(p => p.f && p.g).length;
   const kindOf = p => p.f && p.g ? '腸+胃' : p.f ? '腸' : '胃';
-  const rows = items.map((p,i) => `<tr><td class="seq">${i+1}</td><td class="nm">${escapeHTML(p.name)}</td><td class="bd">${escapeHTML(p.birth)||''}</td><td class="kind k-${p.f&&p.g?'b':p.f?'f':'g'}">${kindOf(p)}</td></tr>`).join('');
+  const head = `<tr><th></th><th>姓名</th><th>發管日</th><th>項目</th></tr>`;
+  const rows = items.map((p,i) => `<tr><td class="seq">${i+1}</td><td class="nm">${escapeHTML(p.name)}</td><td class="bd">${[...p.days].sort().join('<br>')}</td><td class="kind k-${p.f&&p.g?'b':p.f?'f':'g'}">${kindOf(p)}</td></tr>`).join('');
   const target = clRoc(iso);
   const summaryLine = `送管日 <b>${target}</b>　腸共 <b>${totalF}</b> 支　胃共 <b>${totalG}</b> 支`;
   const returnLine = `腸管退回數量：<span class="ret-line"></span>　　胃管退回數量：<span class="ret-line"></span>`;
@@ -3020,6 +3021,7 @@ td{border:1px solid #888;padding:2px 6px;vertical-align:middle}
 td.seq{width:28px;text-align:center;font-family:Consolas,monospace;color:#666;font-size:9pt}
 td.nm{font-weight:700;font-size:11pt}
 td.bd{width:92px;text-align:center;font-family:Consolas,monospace}
+th{font-size:9pt;font-weight:500;color:#555;padding:2px 6px;border:1px solid #888;background:#f5f5f0}
 td.kind{width:52px;text-align:center;font-weight:700}
 td.kind.k-f{background:#fff8e6} td.kind.k-g{background:#eef5ff} td.kind.k-b{color:#a14}
 .summary{margin-top:14px;font-size:12pt;padding:8px 10px;background:#f5f5f0;border:1px solid #888;border-radius:3px;display:flex;justify-content:space-between;align-items:center;gap:14px}
@@ -3039,7 +3041,7 @@ td.kind.k-f{background:#fff8e6} td.kind.k-g{background:#eef5ff} td.kind.k-b{colo
 <div class="pane">
   <div class="head"><h1>臺南市佳里區衛生所</h1><h2>檢體送驗清單</h2><div class="sub">門診 · 送管日 ${target}</div></div>
   <div class="meta"><span>共 <b>${totalF+totalG}</b> 支 / <b>${items.length}</b> 人</span><span>腸 <b>${totalF}</b> 支</span><span>胃 <b>${totalG}</b> 支</span>${both?`<span>同人腸+胃 <b>${both}</b> 人</span>`:''}<span style="margin-left:auto;font-size:9pt;color:#666">[上聯] 代檢所帶走</span></div>
-  <div class="cols"><table><tbody>${rows}</tbody></table></div>
+  <div class="cols"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
   <div class="summary"><div>${summaryLine}</div><div class="sig">收檢人簽收：<span class="sig-line"></span></div></div>
   <div class="returns">${returnLine}</div>
 </div>

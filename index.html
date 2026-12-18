@@ -237,6 +237,7 @@ body.readonly .rs-reimburse-dl{display:none}
 .view-split iframe:last-child{border-color:oklch(0.62 0.17 145)}
 /* embed（並排子畫面）：隱藏品牌、首頁、切換場次箭頭，不能再進首頁/切場 */
 body.embed .rs-brand,body.embed #btn-home,body.embed #btn-split,body.embed .rs-topbar-divider{display:none!important}
+body.embed #btn-share,body.readonly #btn-share{display:none!important}
 body.embed #btn-switch-session{pointer-events:none;cursor:default;background:transparent}
 body.embed #btn-switch-session svg{display:none}
 body.embed .rs-topbar{height:40px;padding:0 12px}
@@ -573,6 +574,7 @@ body.readonly .rs-cb{pointer-events:none}
       <svg width="14" height="14" viewBox="0 0 14 14"><path d="M11.5 7 a4.5 4.5 0 1 1 -1.3 -3.2 M11.5 2.5 v2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       重新整理
     </button>
+    <button class="rs-btn is-ghost is-sm" id="btn-share" data-tip="產生 7 天內有效的唯讀分享連結" style="margin-left:8px" onclick="srShareLink()">🔗 分享唯讀連結</button>
     <button class="rs-btn is-primary" id="btn-home" data-tip="回場次選擇首頁" style="margin-left:10px;font-weight:700;padding:0 16px;box-shadow:0 1px 3px rgba(0,0,0,.18)">
       <svg width="16" height="16" viewBox="0 0 14 14"><path d="M2 6 L7 2 L12 6 V11 a1 1 0 0 1 -1 1 H3 a1 1 0 0 1 -1 -1 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
       回首頁
@@ -929,7 +931,71 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v0.3.84';
+const APP_VERSION = 'v0.3.85';
+
+/* ═══════════════════════════════════════════════════════════════════
+   v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；
+   唯讀分享連結 7 天）。存在 sessionStorage，之後所有 /api/* 自動帶 X-Token。
+   沒有或過期 → 顯示「請從工作台開啟」，不載入任何資料。
+   ═══════════════════════════════════════════════════════════════════ */
+const SR_TOK = (function(){
+  let t = '';
+  const m = location.hash.match(/(?:^#|&)t=([^&]+)/);
+  if (m) {
+    t = decodeURIComponent(m[1]);
+    try { sessionStorage.setItem('sr_tok', t); } catch(e) {}
+    try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {} // 網址列不留權杖
+  }
+  if (!t) { try { t = sessionStorage.getItem('sr_tok') || ''; } catch(e) {} }
+  if (!t) { try { if (window.parent !== window) t = window.parent.SR_TOK || ''; } catch(e) {} } // 並排子畫面向主畫面拿
+  return t;
+})();
+window.SR_TOK = SR_TOK;
+const SR_TOK_RO = SR_TOK.indexOf('ro.') === 0;
+
+function srShowLock(){
+  if (document.getElementById('sr-lock')) return;
+  const box = document.createElement('div');
+  box.id = 'sr-lock';
+  box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f4f6f8;display:flex;align-items:center;justify-content:center;padding:24px';
+  box.innerHTML = SR_TOK_RO
+    ? '<div style="max-width:440px;text-align:center;font-size:15px;line-height:1.8;color:#333"><div style="font-size:40px">🔒</div><b style="font-size:18px">這個唯讀連結已失效</b><br>分享連結最多 7 天有效。請向承辦人索取新的連結。</div>'
+    : '<div style="max-width:460px;text-align:center;font-size:15px;line-height:1.8;color:#333"><div style="font-size:40px">🔒</div><b style="font-size:18px">請從腸胃篩工作台開啟</b><br>本系統含個案資料，須從腸胃篩工作台左側「🚑 行醫檢體回收」進入（每次開啟 12 小時內有效）。<br>已經是從工作台開的？可能已超過 12 小時，請回工作台重新點一次。</div>';
+  (document.body || document.documentElement).appendChild(box);
+}
+(function(){
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    const url = typeof input === 'string' ? input : ((input && input.url) || '');
+    if (url.indexOf('/api/') === 0 || url.indexOf(location.origin + '/api/') === 0) {
+      init = Object.assign({}, init || {});
+      const h = new Headers(init.headers || {});
+      if (SR_TOK) h.set('X-Token', SR_TOK);
+      init.headers = h;
+      return origFetch(input, init).then(function(r){ if (r.status === 401) srShowLock(); return r; });
+    }
+    return origFetch(input, init);
+  };
+})();
+
+/* 🔗 產生唯讀分享連結（7 天）：目前在場次頁就只分享該場次 */
+async function srShareLink(){
+  try{
+    const r = await fetch('/api/share', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+    const j = await r.json();
+    if (!j.ok) { toast(j.error || j.message || '產生失敗', 'bad'); return; }
+    const sess = (typeof State !== 'undefined' && State.session && State.session.date && State.view === 'cases') ? State.session.date : '';
+    const link = location.origin + location.pathname + '?view=1' + (sess ? '&session=' + encodeURIComponent(sess) : '') + '#t=' + encodeURIComponent(j.tok);
+    const until = new Date(j.exp);
+    const untilTxt = (until.getMonth() + 1) + '/' + until.getDate() + ' ' + String(until.getHours()).padStart(2,'0') + ':' + String(until.getMinutes()).padStart(2,'0');
+    let copied = false;
+    try { await navigator.clipboard.writeText(link); copied = true; } catch(e) {}
+    dialog('<h3 style="margin:0 0 8px">🔗 唯讀分享連結</h3>' +
+      '<div style="font-size:13px;color:var(--ink-mute);margin-bottom:8px">' + (sess ? '打開會直接顯示這個場次，' : '打開會到場次首頁，') + '只能看不能改，<b>' + untilTxt + '</b> 前有效。' + (copied ? '已複製到剪貼簿。' : '請手動複製下面的連結。') + '</div>' +
+      '<textarea readonly style="width:100%;height:84px;font-size:12px;box-sizing:border-box" onclick="this.select()">' + link.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</textarea>',
+      [{ label:'知道了', primary:true }]);
+  }catch(e){ toast('產生失敗：' + (e.message || e), 'bad'); }
+}
 
 /* ═══════════════════════════════════════════════════════════════════
    APP STATE + ROUTING
@@ -5104,7 +5170,8 @@ document.getElementById('app-version').textContent = APP_VERSION;
 // session 帶值就直接進該場次的 read-only view，沒帶就進 home view 唯讀
 (function(){
   const params = new URLSearchParams(location.search);
-  const isView = params.get('view') === '1';
+  if (!SR_TOK) { srShowLock(); return; }              // v0.3.85 沒有通行證就不載入
+  const isView = params.get('view') === '1' || SR_TOK_RO; // 唯讀權杖一律唯讀
   const sessionId = params.get('session');
   // v0.3.68 embed=1：並排子畫面（隱藏品牌/首頁/切場）；?session= 不帶 view 直接進可編輯場次；?split=A,B 直接並排
   if(params.get('embed') === '1') document.body.classList.add('embed');

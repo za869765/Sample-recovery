@@ -237,6 +237,16 @@ body.clinic-mode #btn-home,body.clinic-mode #btn-share,body.clinic-mode #btn-ref
 .cl-type.is-gastric{background:#e3efff;color:#1a4f8a}
 .cl-src{font-size:11px;color:var(--ink-faint)}
 .rs-tbl td.cl-src{font-size:12px;color:var(--ink)} /* v6.6.1 來源欄改深色 */
+/* v6.6.2 門診四個狀態篩選鈕各自底色，選中實心 */
+.rs-chip[data-cl-filter="pending"]{background:#fff4e0;border-color:#f0c27a;color:#8a5a00}
+.rs-chip[data-cl-filter="pending"].is-on{background:#e08a00;border-color:#e08a00;color:#fff;font-weight:600}
+.rs-chip[data-cl-filter="ready"]{background:#e7f6ec;border-color:#86c99f;color:#1e7a43}
+.rs-chip[data-cl-filter="ready"].is-on{background:#2e9e5b;border-color:#2e9e5b;color:#fff;font-weight:600}
+.rs-chip[data-cl-filter="sent"]{background:#e8f0fb;border-color:#93b6e6;color:#1a4f8a}
+.rs-chip[data-cl-filter="sent"].is-on{background:#2f6fc0;border-color:#2f6fc0;color:#fff;font-weight:600}
+.rs-chip[data-cl-filter="all"]{background:#f1f1ef;border-color:#c4c4c0;color:#444}
+.rs-chip[data-cl-filter="all"].is-on{background:#666;border-color:#666;color:#fff;font-weight:600}
+.rs-chip[data-cl-filter].is-on .rs-chip-count{background:rgba(255,255,255,.25);border-color:transparent;color:#fff}
 .rs-tbl tr.cl-sent td{color:var(--ink-mute)}
 /* v0.3.68 連續日期場次並排檢視：左右各一個 iframe 載入同一套系統（?session=X&embed=1），各自獨立操作 */
 .view-split{display:none;flex:1;gap:8px;padding:8px;min-height:0;overflow:hidden}
@@ -971,7 +981,7 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v6.6.1'; // v6.6.0 起與腸胃篩 GAS 共用版本號（兩邊一起升版）
+const APP_VERSION = 'v6.6.2'; // v6.6.0 起與腸胃篩 GAS 共用版本號（兩邊一起升版）
 
 /* ═══════════════════════════════════════════════════════════════════
    v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；

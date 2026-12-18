@@ -970,7 +970,7 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v0.3.88';
+const APP_VERSION = 'v0.3.89';
 
 /* ═══════════════════════════════════════════════════════════════════
    v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；
@@ -3002,7 +3002,6 @@ function printClinicSendList(iso){
   const rows = items.map((p,i) => `<tr><td class="seq">${i+1}</td><td class="nm">${escapeHTML(p.name)}</td><td class="bd">${[...p.days].sort().join('<br>')}</td><td class="kind k-${p.f&&p.g?'b':p.f?'f':'g'}">${kindOf(p)}</td></tr>`).join('');
   const target = clRoc(iso);
   const summaryLine = `送管日 <b>${target}</b>　腸共 <b>${totalF}</b> 支　胃共 <b>${totalG}</b> 支`;
-  const returnLine = `腸管退回數量：<span class="ret-line"></span>　　胃管退回數量：<span class="ret-line"></span>`;
   const html = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>門診送驗清單 ${target}</title>
 <style>
 @page{size:A4 portrait;margin:1cm}
@@ -3028,8 +3027,6 @@ td.kind.k-f{background:#fff8e6} td.kind.k-g{background:#eef5ff} td.kind.k-b{colo
 .summary b{font-family:Consolas,monospace;font-size:13pt}
 .sig{display:inline-flex;align-items:flex-end;gap:8px;font-size:11.5pt}
 .sig-line{display:inline-block;border-bottom:1.4px solid #000;min-width:160px;height:26px}
-.returns{margin-top:10px;font-size:11pt;padding:6px 10px;border:1px dashed #888;border-radius:3px;display:flex;justify-content:center;gap:24px}
-.ret-line{display:inline-block;border-bottom:1.2px solid #000;min-width:60px;height:22px;vertical-align:bottom}
 .tear{margin:18px 0;text-align:center;font-family:Consolas,monospace;font-size:10pt;color:#666;border-top:2px dashed #888;padding-top:6px;letter-spacing:.3em}
 .ft{font-size:7.5pt;color:#666;margin-top:12px;display:flex;justify-content:space-between;padding-top:5px;border-top:1px dotted #aaa}
 .bar{padding:6px;background:#f4f2ec;border:1px solid #999;text-align:center;margin-bottom:10px;font-size:10pt;display:none}
@@ -3043,13 +3040,11 @@ td.kind.k-f{background:#fff8e6} td.kind.k-g{background:#eef5ff} td.kind.k-b{colo
   <div class="meta"><span>共 <b>${totalF+totalG}</b> 支 / <b>${items.length}</b> 人</span><span>腸 <b>${totalF}</b> 支</span><span>胃 <b>${totalG}</b> 支</span>${both?`<span>同人腸+胃 <b>${both}</b> 人</span>`:''}<span style="margin-left:auto;font-size:9pt;color:#666">[上聯] 代檢所帶走</span></div>
   <div class="cols"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
   <div class="summary"><div>${summaryLine}</div><div class="sig">收檢人簽收：<span class="sig-line"></span></div></div>
-  <div class="returns">${returnLine}</div>
 </div>
 <div class="tear">✂  - - - - - - - - - - 沿虛線剪下 - - - - - - - - - -</div>
 <div class="pane">
   <div class="head"><h1>臺南市佳里區衛生所</h1><h2>檢體送驗 — 收執聯</h2><div class="sub">門診 · 送管日 ${target}</div></div>
   <div class="summary"><div>${summaryLine}</div><div class="sig">收檢人簽收：<span class="sig-line"></span></div></div>
-  <div class="returns">${returnLine}</div>
   <div class="ft"><span>● 本聯由衛生所留存作為送驗憑證</span><span>檢體回收系統 · ${APP_VERSION}</span></div>
 </div></body></html>`;
   const w = window.open('', '_blank', 'width=920,height=1100');

@@ -985,7 +985,7 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v6.6.4'; // v6.6.0 起與腸胃篩 GAS 共用版本號（兩邊一起升版）
+const APP_VERSION = 'v6.6.5'; // v6.6.0 起與腸胃篩 GAS 共用版本號（兩邊一起升版）
 
 /* ═══════════════════════════════════════════════════════════════════
    v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；
@@ -2756,6 +2756,10 @@ function printSendList(){
 body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:11pt;color:#000;margin:0;padding:0;line-height:1.4}
 .pane{padding-bottom:8px}
 .head{text-align:center;margin-bottom:10px}
+.head{position:relative}
+.tag{position:absolute;top:0;padding:3px 14px;border:1.6px solid #000;font-size:15pt;font-weight:800;letter-spacing:.12em;line-height:1.3}
+.tag.l{left:0;background:#ffd966}
+.tag.r{right:0;background:#fff}
 .head h1{font-size:17pt;margin:0 0 4px;font-weight:700;letter-spacing:0.15em}
 .head h2{font-size:13pt;margin:0 0 4px;font-weight:500}
 .head .sub{font-size:10.5pt;color:#333}
@@ -2794,6 +2798,7 @@ td.kind.k-b{background:#fff;color:#a14}
 <!-- 上聯：代檢所帶走 -->
 <div class="pane upper">
   <div class="head">
+    <span class="tag l">檢體</span><span class="tag r">檢驗所</span>
     <h1>臺南市佳里區衛生所</h1>
     <h2>檢體送驗清單</h2>
     <div class="sub">行動醫院場次 ${sessionROC} · 送管日 ${target}</div>
@@ -2821,6 +2826,7 @@ td.kind.k-b{background:#fff;color:#a14}
 <!-- 下聯：本所收執 -->
 <div class="pane lower">
   <div class="head">
+    <span class="tag l">檢體</span><span class="tag r">衛生所</span>
     <h1>臺南市佳里區衛生所</h1>
     <h2>檢體送驗 — 收執聯</h2>
     <div class="sub">行動醫院場次 ${sessionROC}</div>
@@ -2830,7 +2836,7 @@ td.kind.k-b{background:#fff;color:#a14}
     <div class="sig">收檢人簽收：<span class="sig-line"></span></div>
   </div>
   <div class="returns">${returnLine}</div>
-  <div class="ft"><span>● 本聯由衛生所留存作為送驗憑證</span><span>檢體回收系統 · ${APP_VERSION}</span></div>
+  <div class="ft"><span>● 本聯由衛生所留存作為送驗憑證</span></div>
 </div>
 </body></html>`;
 
@@ -3066,6 +3072,10 @@ function printClinicSendList(iso){
 *{box-sizing:border-box}
 body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:11pt;color:#000;margin:0;line-height:1.4}
 .head{text-align:center;margin-bottom:10px}
+.head{position:relative}
+.tag{position:absolute;top:0;padding:3px 14px;border:1.6px solid #000;font-size:15pt;font-weight:800;letter-spacing:.12em;line-height:1.3}
+.tag.l{left:0;background:#ffd966}
+.tag.r{right:0;background:#fff}
 .head h1{font-size:17pt;margin:0 0 4px;font-weight:700;letter-spacing:.15em}
 .head h2{font-size:13pt;margin:0 0 4px;font-weight:500}
 .head .sub{font-size:10.5pt;color:#333}
@@ -3094,16 +3104,16 @@ td.kind.k-f{background:#fff8e6} td.kind.k-g{background:#eef5ff} td.kind.k-b{colo
 <div class="bar"><button onclick="window.print()" style="padding:6px 14px;font-size:13px">🖨 列印</button>
 <span style="margin-left:12px;color:#666">上聯交代檢所 · 沿虛線剪下 · 下聯本所收執</span></div>
 <div class="pane">
-  <div class="head"><h1>臺南市佳里區衛生所</h1><h2>檢體送驗清單</h2><div class="sub">門診 · 送管日 ${target}</div></div>
+  <div class="head"><span class="tag l">檢體</span><span class="tag r">檢驗所</span><h1>臺南市佳里區衛生所</h1><h2>檢體送驗清單</h2><div class="sub">門診 · 送管日 ${target}</div></div>
   <div class="meta"><span>共 <b>${totalF+totalG}</b> 支 / <b>${items.length}</b> 人</span><span>腸 <b>${totalF}</b> 支</span><span>胃 <b>${totalG}</b> 支</span>${both?`<span>同人腸+胃 <b>${both}</b> 人</span>`:''}<span style="margin-left:auto;font-size:9pt;color:#666">[上聯] 代檢所帶走</span></div>
   <div class="cols"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
   <div class="summary"><div>${summaryLine}</div><div class="sig">收檢人簽收：<span class="sig-line"></span></div></div>
 </div>
 <div class="tear">✂  - - - - - - - - - - 沿虛線剪下 - - - - - - - - - -</div>
 <div class="pane">
-  <div class="head"><h1>臺南市佳里區衛生所</h1><h2>檢體送驗 — 收執聯</h2><div class="sub">門診 · 送管日 ${target}</div></div>
+  <div class="head"><span class="tag l">檢體</span><span class="tag r">衛生所</span><h1>臺南市佳里區衛生所</h1><h2>檢體送驗 — 收執聯</h2><div class="sub">門診 · 送管日 ${target}</div></div>
   <div class="summary"><div>${summaryLine}</div><div class="sig">收檢人簽收：<span class="sig-line"></span></div></div>
-  <div class="ft"><span>● 本聯由衛生所留存作為送驗憑證</span><span>${Clinic.hostVer ? '腸胃篩追蹤系統 · ' + Clinic.hostVer : '檢體回收系統 · ' + APP_VERSION}</span></div>
+  <div class="ft"><span>● 本聯由衛生所留存作為送驗憑證</span></div>
 </div></body></html>`;
   const w = window.open('', '_blank', 'width=920,height=1100');
   if(!w){ toast('瀏覽器封鎖開新視窗，請允許','bad'); return; }

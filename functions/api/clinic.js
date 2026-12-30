@@ -141,6 +141,8 @@ export async function onRequestPost({ request, env }){
       const f = u.fields || {};
       if ('status' in f && !['V', ''].includes(f.status)) return json({ok:false, error:'status 只能是 V 或空白'}, 400);
       if ('sendDate' in f && f.sendDate !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(f.sendDate)) return json({ok:false, error:'sendDate 格式須為 YYYY-MM-DD'}, 400);
+      // v6.6.7 更正姓名：不可空白、不可是公式開頭、最長 30 字
+      if ('name' in f && (typeof f.name !== 'string' || !f.name.trim() || f.name.trim().length > 30 || /^[=+\-@]/.test(f.name.trim()))) return json({ok:false, error:'姓名不可空白，且不能以 = + - @ 開頭'}, 400);
     }
     const sheetId = getSheetId(env);
     const token = await getAccessToken(env);
@@ -166,6 +168,10 @@ export async function onRequestPost({ request, env }){
         const cols = gastric ? [idx.sample1, idx.sample2] : [idx.sample];
         if (cols.some(c => c < 0)) return json({ok:false, error:`「${u.sheet}」找不到檢體狀態欄`}, 400);
         cols.forEach(c => put(c, f.status));
+      }
+      if ('name' in f){
+        if (idx.name < 0) return json({ok:false, error:`「${u.sheet}」找不到姓名欄`}, 400);
+        put(idx.name, f.name.trim());
       }
       if ('sendDate' in f){
         const curSend = toIso(row[idx.send], row[idx.send], baseYear, '') || String(row[idx.send] == null ? '' : row[idx.send]).trim();

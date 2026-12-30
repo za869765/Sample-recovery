@@ -240,6 +240,8 @@ body.clinic-mode #btn-home,body.clinic-mode #btn-share,body.clinic-mode #btn-ref
 /* v6.6.4 ＋1 管 */
 .cl-xbtn{font:inherit;font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid #e0b4b4;background:#fdf3f3;color:#a33;cursor:pointer;white-space:nowrap}
 .cl-xbtn:hover{background:#f9e1e1}
+.cl-rnbtn{font:inherit;font-size:11px;padding:0 4px;border-radius:5px;border:1px solid #d5dde5;background:#fff;cursor:pointer;opacity:.55}
+.cl-rnbtn:hover{opacity:1}
 .cl-xn{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:8px;background:#a33;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
 /* v6.6.2 門診四個狀態篩選鈕各自底色，選中實心 */
 .rs-chip[data-cl-filter="pending"]{background:#fff4e0;border-color:#f0c27a;color:#8a5a00}
@@ -985,7 +987,7 @@ body.readonly .rs-cb{pointer-events:none}
 <div class="rs-overlay" id="overlay"><div class="rs-dialog" id="dialog"></div></div>
 
 <script>
-const APP_VERSION = 'v6.6.6'; // v6.6.0 起與腸胃篩 GAS 共用版本號（兩邊一起升版）
+const APP_VERSION = 'v6.6.7'; // v6.6.0 起與腸胃篩 GAS 共用版本號（兩邊一起升版）
 
 /* ═══════════════════════════════════════════════════════════════════
    v0.3.85 通行證：從腸胃篩工作台開啟時，網址 #t=… 帶入（工作台簽發 12 小時；
@@ -2871,6 +2873,7 @@ async function openClinic(){
       else if(snd) clinicSendOne(snd.dataset.clSend);
       else if(uns) clinicUnsend(uns.dataset.clUnsend);
       else if(e.target.closest('[data-cl-extra]')) clinicExtra(e.target.closest('[data-cl-extra]').dataset.clExtra);
+      else if(e.target.closest('[data-cl-rename]')) clinicRename(e.target.closest('[data-cl-rename]').dataset.clRename);
       else if(e.target.closest('[data-cl-xundo]')) clinicExtraUndo(e.target.closest('[data-cl-xundo]').dataset.clXundo);
     };
   }
@@ -2926,7 +2929,7 @@ function renderClinic(){
             : `<span class="rs-sendcell is-locked" data-tip="需先標記已回收">—</span>`;
     return `<tr class="${sent?'cl-sent':''}">
       <td><span class="cl-type is-${c.type}">${typeCh}</span></td>
-      <td style="font-weight:500">${escapeHTML(c.name)}</td>
+      <td style="font-weight:500">${escapeHTML(c.name)} <button class="cl-rnbtn clinic-write" data-cl-rename="${escapeHTML(c.key)}" data-tip="更正姓名">✏️</button></td>
       <td class="rs-mono" style="font-size:12px">${escapeHTML(c.idno)||'—'}</td>
       <td class="rs-mono" style="font-size:12px">${escapeHTML(c.birth)||'—'}</td>
       <td class="rs-mono" style="font-size:12px">${escapeHTML(c.tel1||c.tel2)||'—'}</td>
@@ -2978,6 +2981,23 @@ async function clinicSendOne(key){
 }
 
 /* v6.6.4 ＋1 管：個案額外多用一支管子 → 記到腸胃 GAS「庫存交易」（毀損／結轉扣除） */
+/* v6.6.7 更正姓名（HIS 匯出不了的罕用字會變成 ? 或 ＊）：直接寫回試算表姓名欄 */
+async function clinicRename(key){
+  const c = clFind(key); if(!c) return;
+  const i = await dialog(`<h3>更正姓名</h3><p>${escapeHTML(c.sheet)} 第 ${c.rowNum} 列，目前姓名「<b>${escapeHTML(c.name)}</b>」。改好按確定，會直接寫回試算表。</p>
+    <input id="cl-rename-inp" type="text" value="${escapeHTML(c.name).replace(/"/g,'&quot;')}" style="width:100%;box-sizing:border-box;padding:9px 10px;font-size:18px;text-align:center;border:2px solid var(--ink-faint);border-radius:8px">`,
+    [{label:'取消'}, {label:'確定', primary:true}]);
+  if(i !== 1) return;
+  const v = (document.getElementById('cl-rename-inp').value || '').trim();
+  if(!v){ toast('姓名不能空白，沒有更改', 'bad'); return; }
+  if(v === c.name) return;
+  const old = c.name;
+  if(await clinicWrite([{ c, fields:{ name:v } }])){
+    // 同一張表同一列的個案物件一起改（畫面資料同步）
+    c.name = v; renderClinic(); toast(`已更正姓名：${old} → ${v}`);
+  }
+}
+
 async function clinicExtra(key){
   const c = clFind(key); if(!c) return;
   const who = `${escapeHTML(c.name)}（${c.type==='fobt'?'腸':'胃'}）`;
